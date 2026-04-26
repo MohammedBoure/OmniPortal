@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Rex_Lapis — Trading Monitor</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --os-bg:       #0a0d14;
+  --win-bg:      #0f1420;
+  --win-chrome:  #131828;
+  --win-border:  rgba(255,255,255,0.06);
+  --panel:       #171e30;
+  --panel2:      #1c2438;
+  --hover:       rgba(255,255,255,0.04);
+  --active:      rgba(124,92,252,0.12);
+  --border:      rgba(255,255,255,0.05);
+  --border2:     rgba(255,255,255,0.09);
+  --accent:      #7c5cfc;
+  --accent2:     #5891ff;
+  --accent-glow: rgba(124,92,252,0.3);
+  --danger:      #ff5c6a;
+  --warn:        #f5a623;
+  --success:     #3ecf74;
+  --buy:         #3ecf74;
+  --sell:        #ff5c6a;
+  --neutral:     #9ba8c8;
+  --text:        #dce4f5;
+  --text2:       #6b7799;
+  --text3:       #9ba8c8;
+  --mono:        'JetBrains Mono', monospace;
+  --r:           8px;
+  --r2:          12px;
+  --shadow:      0 20px 60px rgba(0,0,0,0.7);
+}
+
+body {
+  font-family: 'IBM Plex Sans Arabic', sans-serif;
+  background: var(--os-bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow: hidden;
+  user-select: none;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(rgba(124,92,252,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(124,92,252,0.025) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none; z-index: 0;
+}
+body::after {
+  content: '';
+  position: fixed; inset: 0;
+  background: radial-gradient(ellipse 70% 50% at 60% -10%, rgba(124,92,252,0.06) 0%, transparent 60%);
+  pointer-events: none; z-index: 0;
+}
+
+/* ══════ TASKBAR ══════ */
+#taskbar {
+  position: fixed; bottom: 0; left: 0; right: 0; height: 48px;
+  background: rgba(9,11,18,0.94);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid var(--border2);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 16px; z-index: 9000;
+}
+.tb-left { display: flex; align-items: center; gap: 6px; }
+.tb-app-btn {
+  display: flex; align-items: center; gap: 7px;
+  padding: 5px 12px;
+  background: rgba(124,92,252,0.1);
+  border: 1px solid rgba(124,92,252,0.25);
+  border-radius: 6px; color: var(--accent); font-family: inherit;
+  font-size: 12px; font-weight: 600; cursor: pointer; transition: all .2s;
+  text-decoration: none;
+}
+.tb-app-btn:hover { background: rgba(124,92,252,0.18); }
+.tb-app-btn.alt {
+  background: rgba(88,145,255,0.1);
+  border-color: rgba(88,145,255,0.25);
+  color: #5891ff;
+}
+.tb-app-btn.alt:hover { background: rgba(88,145,255,0.18); }
+.tb-app-btn.current { background: rgba(124,92,252,0.22); border-color: var(--accent); }
+.tb-right { display: flex; align-items: center; gap: 12px; font-size: 11px; color: var(--text3); }
+#tbClock { font-family: var(--mono); font-size: 12px; color: var(--text); }
+.tb-dot { width: 6px; height: 6px; border-radius: 50%; }
+.tb-dot.on  { background: var(--success); box-shadow: 0 0 6px var(--success); }
+.tb-dot.off { background: var(--danger);  box-shadow: 0 0 6px var(--danger); }
+.tb-dot.wait{ background: var(--warn);    box-shadow: 0 0 6px var(--warn); }
+
+/* ══════ MAIN WINDOW ══════ */
+#app {
+  position: fixed;
+  top: 10px; right: 10px; bottom: 58px; left: 10px;
+  background: var(--win-bg);
+  border: 1px solid var(--win-border);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  z-index: 100;
+  animation: fadeUp .35s ease both;
+}
+@keyframes fadeUp { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform:none; } }
+
+.win-titlebar {
+  height: 40px;
+  background: var(--win-chrome);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 14px; flex-shrink: 0;
+}
+.win-controls { display: flex; gap: 6px; }
+.win-btn { width: 12px; height: 12px; border-radius: 50%; border: none; cursor: pointer; transition: filter .15s; }
+.win-btn.close { background: #ff5f57; }
+.win-btn.min   { background: #febc2e; }
+.win-btn.max   { background: #28c840; }
+.win-btn:hover { filter: brightness(1.15); }
+.win-title { flex: 1; text-align: center; font-size: 12px; color: var(--text3); font-weight: 500; }
+.win-user { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text2); }
+.win-user .avatar {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; color: #fff; font-weight: 700;
+}
+.win-user strong { color: var(--text); }
+.win-logout { background: none; border: none; color: var(--text2); cursor: pointer; font-size: 11px; font-family: inherit; padding: 3px 8px; border-radius: 5px; transition: all .15s; }
+.win-logout:hover { background: rgba(255,92,106,0.15); color: var(--danger); }
+
+/* ══════ LAYOUT ══════ */
+.shell { display: flex; flex: 1; overflow: hidden; }
+
+/* Status sidebar */
+.status-panel {
+  width: 220px;
+  background: var(--win-chrome);
+  border-left: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  padding: 14px 10px;
+  gap: 4px;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+
+.sp-title { font-size: 9px; color: var(--text2); padding: 8px 6px 4px; text-transform: uppercase; letter-spacing: .1em; font-weight: 700; }
+.sp-sep { height: 1px; background: var(--border); margin: 8px 4px; }
+
+.stat-item {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 10px 12px;
+  margin-bottom: 4px;
+}
+.stat-item .si-label { font-size: 9px; color: var(--text2); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 4px; }
+.stat-item .si-val { font-family: var(--mono); font-size: 16px; font-weight: 700; color: var(--text); }
+.stat-item .si-val.green  { color: var(--buy); }
+.stat-item .si-val.red    { color: var(--sell); }
+.stat-item .si-val.purple { color: var(--accent); }
+.stat-item .si-sub { font-size: 10px; color: var(--text2); margin-top: 2px; }
+
+.algo-status {
+  background: linear-gradient(135deg, rgba(124,92,252,0.1), rgba(88,145,255,0.08));
+  border: 1px solid rgba(124,92,252,0.2);
+  border-radius: var(--r2);
+  padding: 14px;
+  margin-bottom: 8px;
+  text-align: center;
+}
+.algo-icon { font-size: 28px; margin-bottom: 6px; }
+.algo-name { font-size: 13px; font-weight: 700; color: var(--accent); margin-bottom: 3px; }
+.algo-state { font-size: 11px; color: var(--text2); font-family: var(--mono); }
+.algo-badge {
+  display: inline-block;
+  font-size: 9px; font-weight: 700;
+  padding: 2px 8px; border-radius: 10px;
+  margin-top: 6px;
+  background: rgba(245,166,35,0.15); color: var(--warn);
+  border: 1px solid rgba(245,166,35,0.2);
+  font-family: var(--mono); text-transform: uppercase; letter-spacing: .06em;
+}
+.algo-badge.live { background: rgba(62,207,116,0.15); color: var(--success); border-color: rgba(62,207,116,0.2); }
+
+/* ══════ MAIN LOG AREA ══════ */
+main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+.log-toolbar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px;
+  background: var(--win-chrome);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.log-toolbar h3 { font-size: 13px; font-weight: 600; color: var(--text); flex: 1; }
+.filter-grp { display: flex; gap: 4px; }
+.filter-btn {
+  padding: 4px 10px; border-radius: 5px;
+  background: var(--panel); border: 1px solid var(--border);
+  color: var(--text3); font-size: 11px; font-family: inherit; cursor: pointer; transition: all .15s;
+}
+.filter-btn:hover { background: var(--panel2); color: var(--text); }
+.filter-btn.active { background: var(--active); color: var(--accent); border-color: rgba(124,92,252,0.3); }
+.tb-btn {
+  padding: 5px 12px; border-radius: 6px;
+  background: rgba(124,92,252,0.12); border: 1px solid rgba(124,92,252,0.25);
+  color: var(--accent); font-size: 11px; font-family: inherit; font-weight: 600;
+  cursor: pointer; transition: all .15s;
+}
+.tb-btn:hover { background: rgba(124,92,252,0.2); }
+
+/* ══════ LOG TABLE ══════ */
+.log-container { flex: 1; overflow-y: auto; padding: 0; }
+
+.log-table { width: 100%; border-collapse: collapse; }
+.log-table thead th {
+  position: sticky; top: 0;
+  background: var(--win-chrome);
+  border-bottom: 1px solid var(--border2);
+  padding: 8px 14px;
+  font-size: 9px; font-weight: 700; color: var(--text2);
+  text-transform: uppercase; letter-spacing: .08em;
+  text-align: right; white-space: nowrap;
+}
+.log-table thead th:first-child { text-align: right; }
+
+.log-table tbody tr {
+  border-bottom: 1px solid var(--border);
+  transition: background .12s;
+}
+.log-table tbody tr:hover { background: var(--hover); }
+
+.log-table td {
+  padding: 9px 14px;
+  font-size: 12px; color: var(--text3);
+  white-space: nowrap;
+}
+.log-table td.mono { font-family: var(--mono); }
+
+/* Log level indicators */
+.log-level {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 2px 8px; border-radius: 4px;
+  font-size: 9px; font-weight: 700;
+  font-family: var(--mono); text-transform: uppercase; letter-spacing: .04em;
+}
+.log-level.info   { background: rgba(88,145,255,0.12); color: #5891ff; }
+.log-level.buy    { background: rgba(62,207,116,0.12); color: var(--buy); }
+.log-level.sell   { background: rgba(255,92,106,0.12); color: var(--sell); }
+.log-level.warn   { background: rgba(245,166,35,0.12); color: var(--warn); }
+.log-level.error  { background: rgba(255,92,106,0.15); color: var(--danger); border: 1px solid rgba(255,92,106,0.2); }
+.log-level.system { background: rgba(124,92,252,0.12); color: var(--accent); }
+
+.coming-soon {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  height: 100%; gap: 16px; color: var(--text2); min-height: 300px;
+}
+.cs-icon {
+  width: 80px; height: 80px; border-radius: 20px;
+  background: linear-gradient(135deg, rgba(124,92,252,0.15), rgba(88,145,255,0.1));
+  border: 1px solid rgba(124,92,252,0.2);
+  display: flex; align-items: center; justify-content: center; font-size: 38px;
+}
+.cs-title { font-size: 16px; font-weight: 700; color: var(--text); }
+.cs-desc { font-size: 12px; color: var(--text2); text-align: center; line-height: 1.8; max-width: 340px; }
+.cs-badge {
+  font-family: var(--mono); font-size: 10px; font-weight: 700;
+  padding: 4px 14px; border-radius: 20px;
+  background: rgba(124,92,252,0.15); color: var(--accent);
+  border: 1px solid rgba(124,92,252,0.25);
+  text-transform: uppercase; letter-spacing: .08em;
+}
+
+/* ══════ STATUS BAR ══════ */
+.log-status {
+  height: 24px;
+  background: var(--win-chrome);
+  border-top: 1px solid var(--border);
+  display: flex; align-items: center;
+  padding: 0 14px; gap: 20px;
+  font-size: 10px; color: var(--text2); font-family: var(--mono);
+  flex-shrink: 0;
+}
+.log-status .ls-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--warn); }
+
+/* ══════ TOASTS ══════ */
+.toasts { position: fixed; bottom: 56px; left: 14px; z-index: 9999; display: flex; flex-direction: column; gap: 6px; }
+.toast {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; border-radius: var(--r2);
+  font-size: 12px; min-width: 260px;
+  background: rgba(15,20,32,0.96); border: 1px solid var(--border2);
+  backdrop-filter: blur(12px); box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  animation: toastIn .25s ease;
+}
+@keyframes toastIn { from { opacity:0; transform: translateX(-16px); } to { opacity:1; transform:none; } }
+.toast.success { border-color: rgba(62,207,116,0.4); }
+.toast.error   { border-color: rgba(255,92,106,0.4); }
+.toast-icon { font-size: 15px; }
+.toast-text { flex: 1; }
+
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.07); border-radius: 2px; }
+
+@media (max-width: 680px) {
+  #app { top: 0; right: 0; bottom: 48px; left: 0; border-radius: 0; }
+  .status-panel { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- TASKBAR -->
+<div id="taskbar">
+  <div class="tb-left">
+    <a class="tb-app-btn alt" href="dashboard.html">🏠 لوحة التحكم</a>
+    <a class="tb-app-btn alt" href="files.html">📁 الملفات</a>
+    <a class="tb-app-btn current" href="rex_lapis.html">📈 Rex_Lapis</a>
+  </div>
+  <div class="tb-right">
+    <div class="tb-dot wait" id="algoDot"></div>
+    <span id="algoStatusTb">في الانتظار</span>
+    <span id="tbClock"></span>
+  </div>
+</div>
+
+<!-- APP WINDOW -->
+<div id="app">
+  <div class="win-titlebar">
+    <div class="win-controls">
+      <button class="win-btn close" onclick="doLogout()"></button>
+      <button class="win-btn min"></button>
+      <button class="win-btn max"></button>
+    </div>
+    <div class="win-title">📈 Rex_Lapis — نظام مراقبة التداول</div>
+    <div class="win-user">
+      <div class="avatar" id="headerAvatar">?</div>
+      <strong id="headerUsername">...</strong>
+      <button class="win-logout" onclick="doLogout()">خروج</button>
+    </div>
+  </div>
+
+  <div class="shell">
+
+    <!-- Status Panel -->
+    <div class="status-panel">
+
+      <div class="algo-status">
+        <div class="algo-icon">🤖</div>
+        <div class="algo-name">Rex_Lapis</div>
+        <div class="algo-state" id="algoState">في الانتظار</div>
+        <div class="algo-badge" id="algoBadge">قيد التطوير</div>
+      </div>
+
+      <div class="sp-title">إحصائيات الجلسة</div>
+
+      <div class="stat-item">
+        <div class="si-label">إجمالي الصفقات</div>
+        <div class="si-val purple" id="statTotal">—</div>
+        <div class="si-sub">الجلسة الحالية</div>
+      </div>
+      <div class="stat-item">
+        <div class="si-label">صفقات شراء</div>
+        <div class="si-val green" id="statBuy">—</div>
+      </div>
+      <div class="stat-item">
+        <div class="si-label">صفقات بيع</div>
+        <div class="si-val red" id="statSell">—</div>
+      </div>
+
+      <div class="sp-sep"></div>
+      <div class="sp-title">الأداء</div>
+
+      <div class="stat-item">
+        <div class="si-label">الربح / الخسارة</div>
+        <div class="si-val" id="statPnl">—</div>
+        <div class="si-sub">سيتم ربطه بالخوارزمية</div>
+      </div>
+      <div class="stat-item">
+        <div class="si-label">نسبة النجاح</div>
+        <div class="si-val" id="statWin">—</div>
+      </div>
+
+      <div class="sp-sep"></div>
+      <div class="sp-title">الاتصال</div>
+      <div class="stat-item">
+        <div class="si-label">حالة API</div>
+        <div class="si-val" id="statApi" style="font-size:12px">—</div>
+        <div class="si-sub" id="statApiUrl">qylad-server</div>
+      </div>
+
+    </div>
+
+    <!-- Log Area -->
+    <main>
+      <div class="log-toolbar">
+        <h3>📋 سجل العمليات</h3>
+        <div class="filter-grp">
+          <button class="filter-btn active" onclick="setFilter('all',this)">الكل</button>
+          <button class="filter-btn" onclick="setFilter('buy',this)">شراء</button>
+          <button class="filter-btn" onclick="setFilter('sell',this)">بيع</button>
+          <button class="filter-btn" onclick="setFilter('error',this)">أخطاء</button>
+        </div>
+        <button class="tb-btn" onclick="clearLog()">مسح</button>
+        <button class="tb-btn" onclick="exportLog()">تصدير CSV</button>
+      </div>
+
+      <div class="log-container" id="logContainer">
+        <!-- Coming soon placeholder -->
+        <div class="coming-soon" id="comingSoon">
+          <div class="cs-icon">📈</div>
+          <div class="cs-title">Rex_Lapis Trading Monitor</div>
+          <div class="cs-desc">
+            هذه الواجهة جاهزة لاستقبال بيانات خوارزمية التداول.<br>
+            سيتم ربط كود <strong>rex_lapis</strong> بهذه الصفحة لعرض السجلات<br>
+            والإحصائيات والعمليات بشكل مباشر (real-time).
+          </div>
+          <div class="cs-badge">⏳ في انتظار الخوارزمية</div>
+        </div>
+
+        <!-- Log table (hidden until data arrives) -->
+        <table class="log-table" id="logTable" style="display:none">
+          <thead>
+            <tr>
+              <th>الوقت</th>
+              <th>النوع</th>
+              <th>الزوج</th>
+              <th>السعر</th>
+              <th>الكمية</th>
+              <th>التفاصيل</th>
+            </tr>
+          </thead>
+          <tbody id="logBody"></tbody>
+        </table>
+      </div>
+
+      <div class="log-status">
+        <div class="ls-dot"></div>
+        <span id="logStatusText">في انتظار الاتصال بالخوارزمية...</span>
+        <span style="margin-right:auto" id="logCount">0 سجل</span>
+        <span id="lastUpdate">—</span>
+      </div>
+    </main>
+
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<script src="./config.js"></script>
+
+<script src="config.js"></script>
+
+<script>
+// تقسيم الاتصال: بورت 7001 للمصادقة، وبورت 9000 لبيانات التداول
+const AUTH_API = getApiUrl('7001');
+const TRADING_API = getApiUrl('9000');
+
+let logEntries  = [];
+let filterMode  = 'all';
+let algoConnected = false;
+let pollingInterval = null;
+
+/* ══ CLOCK ══ */
+function updateClock() {
+  const now = new Date();
+  document.getElementById('tbClock').textContent = now.toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' });
+}
+updateClock(); setInterval(updateClock, 10000);
+
+/* ══ AUTH CHECK (Port 7001) ══ */
+async function checkSession() {
+  try {
+    const r = await fetch(`${AUTH_API}/auth/me`, { credentials: 'include' });
+    const d = await r.json();
+    if (!d.logged_in) { window.location.href = 'login.html'; return; }
+    initPage(d.username);
+  } catch {
+    const u = sessionStorage.getItem('rl_user');
+    if (!u) { window.location.href = 'login.html'; return; }
+    initPage(u);
+  }
+}
+
+function initPage(username) {
+  document.getElementById('headerUsername').textContent = username;
+  document.getElementById('headerAvatar').textContent = username.charAt(0).toUpperCase();
+  checkAlgoConnection();
+}
+
+async function doLogout() {
+  try { await fetch(`${AUTH_API}/auth/logout`, { method:'POST', credentials:'include' }); } catch {}
+  sessionStorage.clear();
+  window.location.href = 'login.html';
+}
+
+/* ══ TRADING API CONNECTION & FETCH (Port 9000) ══ */
+async function checkAlgoConnection() {
+  const el = document.getElementById('statApi');
+  const dot = document.getElementById('algoDot');
+  const badge = document.getElementById('algoBadge');
+  const state = document.getElementById('algoState');
+
+  try {
+    // نختبر الاتصال بجلب سجل واحد من العمليات
+    const r = await fetch(`${TRADING_API}/api/ops/?limit=1`);
+    if (r.ok) {
+      el.textContent = 'متصل'; el.style.color = 'var(--success)';
+      dot.className  = 'tb-dot on';
+      document.getElementById('algoStatusTb').textContent = 'نشط';
+      state.textContent = 'يعمل - متصل بقاعدة البيانات';
+      badge.className = 'algo-badge live';
+      badge.textContent = 'نشط';
+      algoConnected = true;
+      startPolling();
+    } else {
+      throw new Error('API Error');
+    }
+  } catch {
+    el.textContent = 'غير متصل'; el.style.color = 'var(--danger)';
+    dot.className  = 'tb-dot off';
+    document.getElementById('algoStatusTb').textContent = 'غير متصل';
+    state.textContent = 'متوقف';
+    badge.className = 'algo-badge';
+    badge.textContent = 'غير متصل';
+    algoConnected = false;
+    setTimeout(checkAlgoConnection, 5000); // إعادة المحاولة بعد 5 ثوانٍ
+  }
+}
+
+function startPolling() {
+  fetchLogs();
+  if(pollingInterval) clearInterval(pollingInterval);
+  pollingInterval = setInterval(fetchLogs, 5000); // تحديث البيانات كل 5 ثواني
+}
+
+async function fetchLogs() {
+  if (!algoConnected) return;
+  try {
+    const [opsRes, pnlRes, totalRes] = await Promise.all([
+      fetch(`${TRADING_API}/api/ops/?limit=100`),
+      fetch(`${TRADING_API}/api/pnl/?limit=100`),
+      fetch(`${TRADING_API}/api/pnl/total`)
+    ]);
+
+    const opsData = await opsRes.json();
+    const pnlData = await pnlRes.json();
+    const totalData = await totalRes.json();
+
+    // تنسيق سجلات العمليات (OPS)
+    const formattedOps = opsData.data.map(log => ({
+      timestamp: new Date(log.timestamp + 'Z').getTime(),
+      time: new Date(log.timestamp + 'Z').toLocaleTimeString('ar'),
+      type: log.level.toLowerCase(),
+      pair: '—',
+      price: '—',
+      qty: '—',
+      detail: log.message
+    }));
+
+    // تنسيق سجلات الأرباح (PNL)
+    const formattedPnl = pnlData.data.map(log => ({
+      timestamp: new Date(log.timestamp + 'Z').getTime(),
+      time: new Date(log.timestamp + 'Z').toLocaleTimeString('ar'),
+      type: log.pnl >= 0 ? 'buy' : 'sell', // تلوين أخضر/أحمر حسب الربح
+      pair: '—',
+      price: log.exit_price.toFixed(2),
+      qty: log.qty,
+      detail: `P&L: $${log.pnl.toFixed(2)} | Entry: ${log.entry_price.toFixed(2)}`
+    }));
+
+    // دمج السجلات وترتيبها من الأحدث للأقدم
+    logEntries = [...formattedOps, ...formattedPnl].sort((a, b) => b.timestamp - a.timestamp);
+
+    // تحديث إجمالي الربح/الخسارة
+    const totalPnl = totalData.total_pnl || 0;
+    const pnlEl = document.getElementById('statPnl');
+    pnlEl.textContent = `$${totalPnl.toFixed(2)}`;
+    pnlEl.className = totalPnl >= 0 ? 'si-val green' : 'si-val red';
+
+    document.getElementById('comingSoon').style.display = 'none';
+    document.getElementById('logTable').style.display   = 'table';
+    document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString('ar');
+
+    updateStats();
+    renderLog();
+  } catch (err) {
+    console.error("Fetch Error:", err);
+  }
+}
+
+/* ══ UI UPDATES ══ */
+function updateStats() {
+  const buys  = logEntries.filter(e => e.type === 'buy').length;
+  const sells = logEntries.filter(e => e.type === 'sell').length;
+  document.getElementById('statTotal').textContent = logEntries.length;
+  document.getElementById('statBuy').textContent   = buys;
+  document.getElementById('statSell').textContent  = sells;
+  document.getElementById('logCount').textContent  = `${logEntries.length} سجل`;
+}
+
+function renderLog() {
+  const filtered = filterMode === 'all'
+    ? logEntries
+    : logEntries.filter(e => e.type === filterMode);
+
+  const tbody = document.getElementById('logBody');
+  tbody.innerHTML = filtered.map(e => `
+    <tr>
+      <td class="mono">${e.time || '—'}</td>
+      <td><span class="log-level ${e.type}">${labelFor(e.type)}</span></td>
+      <td class="mono">${e.pair || '—'}</td>
+      <td class="mono" style="color:${e.type==='buy'?'var(--buy)':e.type==='sell'?'var(--sell)':'var(--text3)'}">${e.price || '—'}</td>
+      <td class="mono">${e.qty || '—'}</td>
+      <td>${e.detail || ''}</td>
+    </tr>
+  `).join('');
+}
+
+function labelFor(type) {
+  const labels = { buy:'شراء / ربح', sell:'بيع / خسارة', info:'معلومة', warn:'تحذير', error:'خطأ', system:'نظام' };
+  return labels[type] || type;
+}
+
+function setFilter(mode, btn) {
+  filterMode = mode;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderLog();
+}
+
+function clearLog() {
+  toast('ميزة المسح تتطلب إضافة endpoint للحذف في الباك إند', 'warn');
+}
+
+function exportLog() {
+  if (!logEntries.length) { toast('لا توجد بيانات للتصدير', 'warn'); return; }
+  const headers = ['الوقت','النوع','الزوج','السعر','الكمية','التفاصيل'];
+  const rows = logEntries.map(e =>
+    [e.time, e.type, e.pair, e.price, e.qty, e.detail].map(v => `"${v||''}"`).join(',')
+  );
+  const csv = [headers.join(','), ...rows].join('\n');
+  const blob = new Blob(['\ufeff'+csv], { type:'text/csv;charset=utf-8;' });
+  const url  = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `rex_lapis_log_${Date.now()}.csv`; a.click();
+  URL.revokeObjectURL(url);
+  toast('تم تصدير السجل', 'success');
+}
+
+function toast(msg, type='success') {
+  const icons  = { success:'✓', error:'✕', warn:'⚠', info:'ℹ' };
+  const colors = { success:'var(--success)', error:'var(--danger)', warn:'var(--warn)', info:'var(--accent)' };
+  const t = document.createElement('div');
+  t.className = `toast ${type==='info'?'success':type}`;
+  t.innerHTML = `<span class="toast-icon" style="color:${colors[type]||colors.success}">${icons[type]||'i'}</span><span class="toast-text">${msg}</span>`;
+  document.getElementById('toasts').appendChild(t);
+  setTimeout(() => { t.style.opacity='0'; t.style.transition='.3s'; setTimeout(()=>t.remove(),300); }, 4000);
+}
+
+window.addEventListener('load', checkSession);
+</script>
+</body>
+</html>

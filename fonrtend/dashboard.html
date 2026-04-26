@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>لوحة التحكم — Rex_Lapis</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --os-bg:       #0e1016;
+  --win-bg:      #111520;
+  --win-chrome:  #161b2a;
+  --win-border:  rgba(255,255,255,0.07);
+  --panel:       #1a2035;
+  --panel2:      #202840;
+  --hover:       rgba(255,255,255,0.05);
+  --active:      rgba(88,145,255,0.12);
+  --border:      rgba(255,255,255,0.06);
+  --border2:     rgba(255,255,255,0.1);
+  --accent:      #5891ff;
+  --accent2:     #7c5cfc;
+  --accent-glow: rgba(88,145,255,0.3);
+  --danger:      #ff5c6a;
+  --warn:        #f5a623;
+  --success:     #3ecf74;
+  --text:        #dce4f5;
+  --text2:       #6b7799;
+  --text3:       #9ba8c8;
+  --mono:        'JetBrains Mono', monospace;
+  --r:           8px;
+  --r2:          12px;
+  --shadow:      0 20px 60px rgba(0,0,0,0.6);
+}
+
+body {
+  font-family: 'IBM Plex Sans Arabic', sans-serif;
+  background: var(--os-bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow: hidden;
+  user-select: none;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(rgba(88,145,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(88,145,255,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none; z-index: 0;
+}
+body::after {
+  content: '';
+  position: fixed; inset: 0;
+  background: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(88,145,255,0.07) 0%, transparent 60%);
+  pointer-events: none; z-index: 0;
+}
+
+/* ══════ TASKBAR ══════ */
+#taskbar {
+  position: fixed; bottom: 0; left: 0; right: 0; height: 48px;
+  background: rgba(9,11,16,0.92);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid var(--border2);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 16px; z-index: 9000;
+}
+.tb-left { display: flex; align-items: center; gap: 6px; }
+.tb-app-btn {
+  display: flex; align-items: center; gap: 7px;
+  padding: 5px 12px;
+  background: rgba(88,145,255,0.1);
+  border: 1px solid rgba(88,145,255,0.25);
+  border-radius: 6px; color: var(--accent); font-family: inherit;
+  font-size: 12px; font-weight: 600; cursor: pointer; transition: all .2s;
+  text-decoration: none;
+}
+.tb-app-btn:hover { background: rgba(88,145,255,0.18); }
+.tb-app-btn.current { background: rgba(88,145,255,0.22); border-color: var(--accent); }
+.tb-right { display: flex; align-items: center; gap: 12px; font-size: 11px; color: var(--text3); }
+#tbClock { font-family: var(--mono); font-size: 12px; color: var(--text); }
+.tb-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); box-shadow: 0 0 6px var(--success); }
+
+/* ══════ MAIN DASHBOARD ══════ */
+#dashboard {
+  position: fixed;
+  top: 10px; right: 10px; bottom: 58px; left: 10px;
+  background: var(--win-bg);
+  border: 1px solid var(--win-border);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  z-index: 100;
+  animation: fadeUp .35s ease both;
+}
+@keyframes fadeUp {
+  from { opacity:0; transform: translateY(8px); }
+  to   { opacity:1; transform: none; }
+}
+
+/* Titlebar */
+.win-titlebar {
+  height: 40px;
+  background: var(--win-chrome);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 14px; flex-shrink: 0;
+}
+.win-controls { display: flex; gap: 6px; }
+.win-btn {
+  width: 12px; height: 12px; border-radius: 50%;
+  border: none; cursor: pointer; transition: filter .15s;
+}
+.win-btn.close  { background: #ff5f57; }
+.win-btn.min    { background: #febc2e; }
+.win-btn.max    { background: #28c840; }
+.win-btn:hover  { filter: brightness(1.15); }
+.win-title { flex: 1; text-align: center; font-size: 12px; color: var(--text3); font-weight: 500; }
+.win-user {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 12px; color: var(--text2);
+}
+.win-user .avatar {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; color: #fff; font-weight: 700;
+}
+.win-user strong { color: var(--text); }
+.win-logout {
+  background: none; border: none; color: var(--text2);
+  cursor: pointer; font-size: 11px; font-family: inherit;
+  padding: 3px 8px; border-radius: 5px; transition: all .15s;
+}
+.win-logout:hover { background: rgba(255,92,106,0.15); color: var(--danger); }
+
+/* ══════ CONTENT ══════ */
+.dash-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 28px 24px;
+}
+
+.dash-header {
+  margin-bottom: 28px;
+}
+.dash-header h2 {
+  font-size: 22px; font-weight: 700;
+  background: linear-gradient(135deg, var(--text), var(--accent));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.dash-header p {
+  font-size: 13px; color: var(--text2); margin-top: 5px;
+}
+
+/* ══════ APP GRID ══════ */
+.section-label {
+  font-size: 10px; font-weight: 700; color: var(--text2);
+  text-transform: uppercase; letter-spacing: .1em;
+  margin-bottom: 14px; display: flex; align-items: center; gap: 8px;
+}
+.section-label::after {
+  content: ''; flex: 1; height: 1px;
+  background: var(--border);
+}
+
+.app-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+  margin-bottom: 32px;
+}
+
+.app-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  padding: 20px;
+  cursor: pointer;
+  transition: all .2s;
+  text-decoration: none;
+  color: inherit;
+  display: block;
+  position: relative;
+  overflow: hidden;
+}
+.app-card::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(88,145,255,0.04), transparent);
+  opacity: 0; transition: opacity .2s;
+}
+.app-card:hover {
+  border-color: rgba(88,145,255,0.35);
+  background: var(--panel2);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 28px rgba(88,145,255,0.1);
+}
+.app-card:hover::before { opacity: 1; }
+
+.app-card.disabled {
+  opacity: .4; cursor: not-allowed; pointer-events: none;
+}
+
+.app-icon {
+  width: 48px; height: 48px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; margin-bottom: 14px;
+}
+.app-icon.blue  { background: rgba(88,145,255,0.15); border: 1px solid rgba(88,145,255,0.2); }
+.app-icon.purple{ background: rgba(124,92,252,0.15); border: 1px solid rgba(124,92,252,0.2); }
+.app-icon.green { background: rgba(62,207,116,0.15); border: 1px solid rgba(62,207,116,0.2); }
+.app-icon.warn  { background: rgba(245,166,35,0.15);  border: 1px solid rgba(245,166,35,0.2); }
+
+.app-name {
+  font-size: 14px; font-weight: 700; margin-bottom: 5px; color: var(--text);
+}
+.app-desc {
+  font-size: 11px; color: var(--text2); line-height: 1.6;
+}
+.app-badge {
+  position: absolute; top: 14px; left: 14px;
+  font-size: 9px; font-weight: 700;
+  padding: 2px 7px; border-radius: 10px;
+  font-family: var(--mono); text-transform: uppercase; letter-spacing: .05em;
+}
+.app-badge.soon { background: rgba(245,166,35,0.15); color: var(--warn); border: 1px solid rgba(245,166,35,0.2); }
+.app-badge.live { background: rgba(62,207,116,0.15); color: var(--success); border: 1px solid rgba(62,207,116,0.2); }
+
+/* ══════ STATUS CARDS ══════ */
+.status-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 28px;
+}
+.stat-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 16px;
+}
+.stat-label { font-size: 10px; color: var(--text2); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 8px; }
+.stat-value { font-size: 20px; font-weight: 700; font-family: var(--mono); color: var(--text); }
+.stat-value.green { color: var(--success); }
+.stat-value.warn  { color: var(--warn); }
+.stat-sub { font-size: 11px; color: var(--text2); margin-top: 4px; }
+
+/* ══════ TOASTS ══════ */
+.toasts { position: fixed; bottom: 56px; left: 14px; z-index: 9999; display: flex; flex-direction: column; gap: 6px; }
+.toast {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; border-radius: var(--r2);
+  font-size: 12px; min-width: 260px;
+  background: rgba(22,27,42,0.96); border: 1px solid var(--border2);
+  backdrop-filter: blur(12px); box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  animation: toastIn .25s ease;
+}
+@keyframes toastIn { from { opacity:0; transform: translateX(-16px); } to { opacity:1; transform:none; } }
+.toast.success { border-color: rgba(62,207,116,0.4); }
+.toast.error   { border-color: rgba(255,92,106,0.4); }
+.toast-icon { font-size: 15px; }
+.toast-text { flex: 1; }
+
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- TASKBAR -->
+<div id="taskbar">
+  <div class="tb-left">
+    <a class="tb-app-btn current" href="dashboard.html">🏠 لوحة التحكم</a>
+    <a class="tb-app-btn" href="files.html">📁 الملفات</a>
+    <a class="tb-app-btn" href="rex_lapis.html">📈 Rex_Lapis</a>
+  </div>
+  <div class="tb-right">
+    <div class="tb-dot"></div>
+    <span id="tbStatus">متصل</span>
+    <span id="tbClock"></span>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+  <!-- Titlebar -->
+  <div class="win-titlebar">
+    <div class="win-controls">
+      <button class="win-btn close" onclick="doLogout()" title="تسجيل الخروج"></button>
+      <button class="win-btn min"></button>
+      <button class="win-btn max"></button>
+    </div>
+    <div class="win-title">🏠 لوحة التحكم الرئيسية — Rex_Lapis System</div>
+    <div class="win-user">
+      <div class="avatar" id="headerAvatar">?</div>
+      <strong id="headerUsername">...</strong>
+      <button class="win-logout" onclick="doLogout()">خروج</button>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="dash-content">
+
+    <div class="dash-header">
+      <h2 id="welcomeMsg">مرحباً 👋</h2>
+      <p>اختر إحدى الخدمات أدناه للبدء</p>
+    </div>
+
+    <!-- Stats -->
+    <div class="section-label">نظرة عامة</div>
+    <div class="status-row">
+      <div class="stat-card">
+        <div class="stat-label">حالة الخادم</div>
+        <div class="stat-value green" id="serverStatus">—</div>
+        <div class="stat-sub">qylad-server</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">الوحدات النشطة</div>
+        <div class="stat-value" id="moduleCount">1 / 3</div>
+        <div class="stat-sub">قيد التطوير</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">آخر دخول</div>
+        <div class="stat-value" style="font-size:13px" id="lastLogin">—</div>
+        <div class="stat-sub">الجلسة الحالية</div>
+      </div>
+    </div>
+
+    <!-- Apps -->
+    <div class="section-label">الخدمات المتاحة</div>
+    <div class="app-grid">
+
+      <!-- File Manager -->
+      <a class="app-card" href="files.html">
+        <span class="app-badge live">نشط</span>
+        <div class="app-icon blue">📁</div>
+        <div class="app-name">مدير الملفات</div>
+        <div class="app-desc">تصفح الملفات، الرفع، التنزيل، المشاركة والإدارة الكاملة للتخزين السحابي.</div>
+      </a>
+
+      <!-- Rex Lapis -->
+      <a class="app-card" href="rex_lapis.html">
+        <span class="app-badge soon">قريباً</span>
+        <div class="app-icon purple">📈</div>
+        <div class="app-name">Rex_Lapis Trading</div>
+        <div class="app-desc">سجلات ومراقبة خوارزمية التداول بشكل مباشر مع توثيق كامل للعمليات.</div>
+      </a>
+
+      <!-- Slot 3 - future -->
+      <div class="app-card disabled">
+        <span class="app-badge soon">قريباً</span>
+        <div class="app-icon green">⚙️</div>
+        <div class="app-name">خدمة جديدة</div>
+        <div class="app-desc">ستُضاف واجهة جديدة هنا في المرحلة القادمة من التطوير.</div>
+      </div>
+
+      <!-- Slot 4 - future -->
+      <div class="app-card disabled">
+        <span class="app-badge soon">قريباً</span>
+        <div class="app-icon warn">🔧</div>
+        <div class="app-name">خدمة جديدة</div>
+        <div class="app-desc">مساحة محجوزة لوحدة إضافية قيد التخطيط.</div>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script src="./config.js"></script>
+
+<script>
+// Define the specific port for this interface
+const CURRENT_PORT = '7001'; 
+const API = getApiUrl(CURRENT_PORT);
+
+/* ══ CLOCK ══ */
+function updateClock() {
+  const now = new Date();
+  document.getElementById('tbClock').textContent =
+    now.toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' });
+}
+updateClock(); setInterval(updateClock, 10000);
+
+/* ══ AUTH CHECK ══ */
+async function checkSession() {
+  try {
+    const r = await fetch(`${API}/auth/me`, { credentials: 'include' });
+    const d = await r.json();
+    if (!d.logged_in) {
+      window.location.href = 'login.html';
+      return;
+    }
+    initDashboard(d.username);
+  } catch {
+    /* إذا تعذر الاتصال نعتمد على sessionStorage */
+    const u = sessionStorage.getItem('rl_user');
+    if (!u) { window.location.href = 'login.html'; return; }
+    initDashboard(u);
+  }
+}
+
+function initDashboard(username) {
+  document.getElementById('headerUsername').textContent = username;
+  document.getElementById('headerAvatar').textContent = username.charAt(0).toUpperCase();
+  document.getElementById('welcomeMsg').textContent = `مرحباً، ${username} 👋`;
+  document.getElementById('lastLogin').textContent = new Date().toLocaleTimeString('ar');
+  checkServer();
+}
+
+async function checkServer() {
+  const el = document.getElementById('serverStatus');
+  try {
+    const r = await fetch(`${API}/auth/me`, { credentials: 'include' });
+    el.textContent = r.ok ? 'متصل ✓' : 'خطأ';
+    el.className = 'stat-value ' + (r.ok ? 'green' : 'warn');
+  } catch {
+    el.textContent = 'غير متصل';
+    el.className = 'stat-value warn';
+  }
+}
+
+async function doLogout() {
+  try {
+    await fetch(`${API}/auth/logout`, { method: 'POST', credentials: 'include' });
+  } catch {}
+  sessionStorage.clear();
+  window.location.href = 'login.html';
+}
+
+function toast(msg, type='success') {
+  const icons  = { success:'✓', error:'✕', warn:'⚠' };
+  const colors = { success:'var(--success)', error:'var(--danger)', warn:'var(--warn)' };
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<span class="toast-icon" style="color:${colors[type]}">${icons[type]}</span><span class="toast-text">${msg}</span>`;
+  document.getElementById('toasts').appendChild(t);
+  setTimeout(() => { t.style.opacity='0'; t.style.transition='.3s'; setTimeout(()=>t.remove(),300); }, 4000);
+}
+
+window.addEventListener('load', checkSession);
+</script>
+</body>
+</html>

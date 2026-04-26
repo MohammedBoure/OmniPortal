@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>تسجيل الدخول — Rex_Lapis</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --os-bg:       #0e1016;
+  --win-bg:      #111520;
+  --win-border:  rgba(255,255,255,0.07);
+  --border2:     rgba(255,255,255,0.1);
+  --accent:      #5891ff;
+  --accent2:     #7c5cfc;
+  --accent-glow: rgba(88,145,255,0.3);
+  --danger:      #ff5c6a;
+  --success:     #3ecf74;
+  --text:        #dce4f5;
+  --text2:       #6b7799;
+  --r:           8px;
+}
+
+body {
+  font-family: 'IBM Plex Sans Arabic', sans-serif;
+  background: var(--os-bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  user-select: none;
+}
+
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(rgba(88,145,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(88,145,255,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+}
+body::after {
+  content: '';
+  position: fixed; inset: 0;
+  background: radial-gradient(ellipse 60% 60% at 50% 50%, rgba(88,145,255,0.07) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* ══════ LOGIN BOX ══════ */
+.login-wrap {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  width: min(420px, 92vw);
+}
+
+.login-brand {
+  text-align: center;
+}
+.login-brand .brand-name {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  color: var(--accent);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  opacity: .7;
+}
+
+.login-box {
+  width: 100%;
+  background: var(--win-bg);
+  border: 1px solid var(--win-border);
+  border-radius: 18px;
+  padding: 40px 36px;
+  box-shadow: 0 40px 100px rgba(0,0,0,0.7), 0 0 0 1px rgba(88,145,255,0.08);
+  animation: fadeUp .4s ease both;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.login-logo {
+  text-align: center;
+  margin-bottom: 28px;
+}
+.login-logo .licon {
+  width: 60px; height: 60px; margin: 0 auto 14px;
+  background: linear-gradient(135deg, rgba(88,145,255,0.2), rgba(124,92,252,0.2));
+  border: 1px solid rgba(88,145,255,0.3);
+  border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px;
+  box-shadow: 0 0 30px rgba(88,145,255,0.15);
+}
+.login-logo h1 {
+  font-size: 20px; font-weight: 700; letter-spacing: -0.3px;
+  background: linear-gradient(135deg, var(--text), var(--accent));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.login-logo p { font-size: 12px; color: var(--text2); margin-top: 5px; }
+
+.login-sep {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border2), transparent);
+  margin: 22px 0;
+}
+
+.field { margin-bottom: 16px; }
+.field label {
+  display: block; font-size: 10px; color: var(--text2);
+  margin-bottom: 7px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .08em;
+}
+.field input {
+  width: 100%;
+  background: rgba(0,0,0,0.3);
+  border: 1px solid var(--border2);
+  border-radius: var(--r); color: var(--text);
+  font-family: inherit; font-size: 14px;
+  padding: 11px 14px; outline: none;
+  transition: border .2s, box-shadow .2s;
+}
+.field input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+.field input::placeholder { color: var(--text2); }
+
+.btn-login {
+  width: 100%; margin-top: 8px; padding: 12px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: #fff; border: none; border-radius: var(--r);
+  font-family: inherit; font-size: 14px; font-weight: 700;
+  cursor: pointer; transition: opacity .2s, transform .1s;
+  box-shadow: 0 4px 24px var(--accent-glow);
+  letter-spacing: .02em;
+}
+.btn-login:hover { opacity: .9; }
+.btn-login:active { transform: scale(.98); }
+.btn-login:disabled { opacity: .5; cursor: not-allowed; }
+
+#loginError {
+  color: var(--danger);
+  font-size: 12px;
+  margin-top: 12px;
+  text-align: center;
+  min-height: 16px;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+#loginError:not(:empty)::before { content: '⚠'; }
+
+.login-footer {
+  text-align: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--text2);
+  opacity: .5;
+  padding-bottom: 4px;
+}
+</style>
+</head>
+<body>
+
+<div class="login-wrap">
+  <div class="login-brand">
+    <div class="brand-name">Rex_Lapis · System</div>
+  </div>
+
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="licon">🔐</div>
+      <h1>لوحة التحكم</h1>
+      <p>سجّل دخولك للمتابعة</p>
+    </div>
+    <div class="login-sep"></div>
+    <div class="field">
+      <label>اسم المستخدم</label>
+      <input type="text" id="loginUser" placeholder="admin"
+             autocomplete="username"
+             onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div class="field">
+      <label>كلمة المرور</label>
+      <input type="password" id="loginPass" placeholder="••••••••"
+             autocomplete="current-password"
+             onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="btn-login" id="loginBtn" onclick="doLogin()">تسجيل الدخول →</button>
+    <div id="loginError"></div>
+  </div>
+
+  <div class="login-footer">v1.0 · secure session</div>
+</div>
+
+<script src="./config.js"></script>
+
+<script>
+// Define the specific port for this interface
+const CURRENT_PORT = '7001'; 
+const API = getApiUrl(CURRENT_PORT);
+/* التحقق إن كانت جلسة نشطة → توجيه مباشر */
+async function checkSession() {
+  try {
+    const r = await fetch(`${API}/auth/me`, { credentials: 'include' });
+    const d = await r.json();
+    if (d.logged_in) {
+      /* توجيه إلى لوحة التحكم الرئيسية */
+      window.location.href = 'dashboard.html';
+    }
+  } catch {}
+}
+
+async function doLogin() {
+  const username = document.getElementById('loginUser').value.trim();
+  const password = document.getElementById('loginPass').value;
+  const errEl    = document.getElementById('loginError');
+  const btn      = document.getElementById('loginBtn');
+
+  errEl.textContent = '';
+  if (!username || !password) {
+    errEl.textContent = 'أدخل اسم المستخدم وكلمة المرور';
+    return;
+  }
+
+  btn.textContent = 'جاري الدخول...';
+  btn.disabled = true;
+
+  try {
+    const r = await fetch(`${API}/auth/login`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const d = await r.json();
+    if (r.ok) {
+      /* حفظ اسم المستخدم مؤقتاً ثم توجيه */
+      sessionStorage.setItem('rl_user', d.username || username);
+      window.location.href = 'dashboard.html';
+    } else {
+      errEl.textContent = d.error || 'بيانات غير صحيحة';
+    }
+  } catch {
+    errEl.textContent = 'تعذر الاتصال بالخادم';
+  }
+
+  btn.textContent = 'تسجيل الدخول →';
+  btn.disabled = false;
+}
+
+window.addEventListener('load', checkSession);
+</script>
+</body>
+</html>
